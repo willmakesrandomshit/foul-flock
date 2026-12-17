@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Foul Flock • Moonrise Lake</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation}
+body{margin:0;background:#12102c;color:#fff4d6;font:bold 16px/1.45 'Courier New',monospace;text-align:center;user-select:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+main{display:grid;place-items:center;pointer-events:none}
+button,article{pointer-events:auto}
+button{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:3px solid #110c29;background:#352759;box-shadow:inset 0 3px #ffffff27,0 4px #120e2c;border-radius:9px;padding:10px 16px;letter-spacing:1px}
+button:hover,button:focus-visible{filter:brightness(1.23);transform:translateY(-2px)}
+button:active{transform:translateY(3px)}
+.primary{background:#ffba42;color:#301739;box-shadow:inset 0 4px #ffe082,inset 0 -5px #ea762e,0 5px #140f29;font-size:21px;padding:13px}
+nav{display:grid;gap:12px;width:min(260px,80vw);position:absolute;top:44%}
+nav button:last-child{background:#181536ca;border:0;box-shadow:none;padding:6px;font-size:14px;color:#d7c9ff}
+article{width:min(460px,94vw);background:#211b40fa;padding:24px;border:3px solid #9071bf;box-shadow:0 0 0 6px #100d25,0 12px #100d25;border-radius:14px;max-height:90dvh;overflow:auto}
+h2{font-size:29px;color:#ffce63;margin:0 0 12px;line-height:1.15}
+p{font-weight:normal;margin:12px 0}
+b{color:#74f5dc}
+article button{margin:5px;font-size:15px}
+#sound,#pause{position:fixed;top:15px;right:15px;padding:6px 9px;font-size:16px;height:40px;width:43px;display:grid;place-items:center}
+#pause{right:64px}
+#stats{position:absolute;top:15px;left:14px;background:#16112ad9;border-radius:8px;padding:7px 12px;text-align:left;font-size:14px}
+#hint{position:absolute;bottom:15px;background:#18122ee8;border-radius:7px;padding:6px 12px;font-size:14px;max-width:94vw}
+small{color:#c2b5ed}
+@media(max-height:570px){nav{gap:7px;top:39%}nav button,nav .primary{padding:6px;font-size:15px}article{padding:12px}}
+</style>
+<canvas id="lake"></canvas><main id="ui"></main><button id="sound" aria-label="Toggle sound"></button>
+<script>
+const c=lake.getContext('2d'),R=Math.random,pick=a=>a[Math.floor(R()*a.length)],ink='#150e29',cream='#fff3d2',gold='#ffbd43'
+let W,H,T=0,mode='menu',role=0,audio,muted=false,seed
+function beep(f=440,d=.13){
+ if(muted||!window.AudioContext)return
+ audio??=new AudioContext()
+ let o=audio.createOscillator(),g=audio.createGain()
+ o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.14,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d)
+ o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)
+}
+function speaker(){sound.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M1 7H5L11 2V18L5 13H1Z"/><path stroke="currentColor" stroke-width="2" fill="none" d="'+(muted?'M14 7l5 6m0-6l-5 6':'M13 6q4 4 0 8M16 3q6 7 0 14')+'"/></svg>'}
+speaker();sound.onclick=()=>{muted=!muted;speaker();beep()}
+const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
+function disc(x,y,r,col){for(let i=-r;i<=r;i++){let a=Math.round(Math.sqrt(r*r-i*i));rect(x-a,y+i,a*2+1,1,col)}}
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function tree(x,y,h,col){
+ rect(x-1,y-h,3,h,col)
+ for(let i=1;i<h*.92;i++){let r=Math.floor(i*.22*(.6+((i/h*5)%1)*.57)+rnd()*1.5);rect(x-r,y-h+i,2*r+1,1,col)}
+}
+function sky(){
+ seed=235;let horizon=H*.51
+ let gr=c.createLinearGradient(0,0,0,H)
+ ;['#131033','#382366','#85448b','#fa857c','#663e88','#332c6a','#19183e'].forEach((a,i)=>gr.addColorStop([0,.18,.36,.51,.515,.68,1][i],a))
+ rect(0,0,W,H,gr)
+ for(let i=0;i<W*.45;i++){
+ let x=rnd()*W,y=rnd()*horizon,s=i%15==0?1:0
+ rect(x-s,y,1+2*s,1,i%2?'#f5b5cf':'#fff4cf');rect(x,y-s,1,1+s*2,'#ffdfc9')}
+ let mx=W*.83,my=H*.38,r=Math.round(Math.min(W*.069,H*.076))
+ for(let i=5;i;i--)disc(mx,my,r+i*4,'#ffb18612')
+ disc(mx,my,r,'#ffcf91');disc(mx-1,my-1,r-2,'#fff2bd')
+ for(let i=0;i<22;i++){let x=rnd()*W,y=(.31+.17*rnd())*H;for(let j=0;j<5;j++)rect(x+rnd()*34,y+j*2,10+rnd()*48,2,'#ffb29f45')}
+ for(let k=0;k<3;k++)for(let x=0;x<W;x++){
+ let y=horizon-(.06-k*.023)*H*(1+.6*Math.sin(x*.04+k)+.4*Math.sin(x*.079))+rnd()*2
+ let col=['#79417a','#492960','#291e50'][k]
+ rect(x,y,1,horizon-y+2,col)
+ if(k&&x%5==0)tree(x,y+4,5+rnd()*12,col)}
+ for(let i=0;i<W*1.5;i++){
+ let y=rnd()*H*.49,x=rnd()*W
+ rect(x,horizon+y,2+rnd()*12,1,Math.abs(x-mx)<r*(.5+rnd())?'#ffb89080':'#c69cec30')}
+ for(let side of [-1,1]){
+ c.save();if(side<0){c.translate(W,0);c.scale(-1,1)}
+ for(let x=0;x<W*.23;x+=4){let v=1-x/(W*.23),y=horizon+H*.1*v
+ tree(x,y,10+(rnd()*.26+.12)*v*H,'#18153a');rect(x,y,6,3,'#171635')}
+ c.restore()}
+}
+const sprite=[
+'       ######     ',
+'      #hhhhhh#    ',
+'     #hmmmmmmm#   ',
+'     #hmmmmm#m#   ',
+'     #mmmmmm#m####',
+'     #mmmmmmmm#oo#',
+'     #smmmmmm#oo# ',
+'##  #msmmmmmms##  ',
+'#m##mmmmmmmmmm#   ',
+'#hmmhhhhmmmmmmm#  ',
+' #mmmmmmsmmmmmms# ',
+' #smmmmmssmmmmms# ',
+'  #ssssssssssss#  ',
+'   ############   ']
+const colors=[['#fffefa','#ffdf51','#ec9136'],['#fff','#eef6ff','#9ca6db'],['#ffd0ea','#ff7ba6','#b43776'],['#c7fff0','#50dfa9','#23898e'],['#ffcf89','#f26a49','#ac3441'],['#e4ccff','#ae8afa','#6853bb']]
+function duck(x,y,s,id,flip=false,rogue=false){
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-s:s,s)
+ let [h,m,a]=colors[id],pal={'#':ink,h,m,s:a,o:'#ff8d21'}
+ sprite.forEach((row,j)=>[...row].forEach((p,i)=>{if(pal[p])rect(i-9,j-7,1,1,pal[p])}))
+ if(rogue){rect(-3,-4,9,3,ink);rect(2,-3,2,1,'#ff375e');rect(-5,-5,2,2,ink)}
+ if(id===0||id===3){rect(-1,-8,1,2,ink);rect(-3,-9,3,2,'#58e881');rect(0,-10,3,2,'#a1ff70')}
+ if(id===2){disc(-2,-6,2,'#fffaff');rect(-2,-6,1,1,gold)}
+ if(id===1){rect(-4,-7,10,1,ink);rect(-2,-10,6,3,ink);rect(-2,-8,6,1,'#ed4868')}
+ c.restore()
+}
+const letters={F:'11111 10000 11110 10000 10000 10000',O:'01110 11011 11011 11011 11011 01110',U:'11011 11011 11011 11011 11011 01110',L:'11000 11000 11000 11000 11000 11111',C:'01111 11000 11000 11000 11000 01111',K:'11011 11011 11110 11110 11011 11011'}
+function title(){
+ let s=Math.min(W/77,H/20),y=H*.15
+ c.save();c.translate(W/2-28.5*s,y);c.scale(s,s)
+ for(let layer of [0,1,2]){
+ let x=0
+ for(let ch of 'FOUL FLOCK'){
+ if(ch===' '){x+=4;continue}
+ letters[ch].split(' ').forEach((row,j)=>[...row].forEach((p,i)=>{
+ if(p==='1'){c.fillStyle=[ink,'#aa4639',j===0?'#fff':j<4?cream:'#ffce57'][layer]
+ layer?c.fillRect(x+i,j+(layer===1?.62:0),1.15,1.15):c.fillRect(x+i-.39,j-.4,1.8,2.44)}
+ }));x+=6}}
+ c.restore()
+}
+function lobby(){
+ sky();title()
+ let s=Math.max(2,Math.floor(Math.min(W/104,H/74))),y=H*.88
+ for(let i=0;i<3;i++){rect(0,y+i*9,W,9,ink);rect(0,y+i*9+1,W,7,['#a65855','#794050','#482941'][i]);for(let j=0;j<W;j+=37)rect(j+i*13,y+i*9+3,15,1,'#f4967666')}
+ rect(0,y+27,W,H,ink)
+ for(let [x,id] of [[.18,2],[.34,0],[.66,1],[.82,3]]){
+ let z=Math.min(s,W/124);duck(x*W,y-7*z+Math.sin(T*2+id),z,id,x>.5,id===1)}
+ for(let x of [W*.07,W*.93]){rect(x-5,y-19,11,40,ink);rect(x-4,y-18,9,32,'#63314a');rect(x-4,y-18,9,2,'#ce7761');lantern(x,y-25,true)}
+ for(let i=0;i<24;i++)rect(rnd()*W+3*Math.sin(T+i),H*(.58+.27*rnd())+4*Math.cos(T+i),1.5,1.5,'#ffde72')
+}
+function lantern(x,y,on){
+ let col=on?'#ffae32':'#8275ba'
+ if(on)for(let r of [16,11,8])disc(x,y,r,'#ffc04a21')
+ rect(x-5,y-6,11,13,ink);rect(x-3,y-9,7,4,ink);rect(x-1,y-8,3,2,col)
+ rect(x-4,y-4,9,9,col);rect(x-2,y-4,5,8,on?'#fff6aa':'#44366a');rect(x-5,y-6,11,1,'#bc745a')
+}
+let roles=['Duck','Rogue','Random'],names=['You','Pip','Dot','Mint','Rusty','Fig'],birds,lights,bad,time,historyLog,round,target,keys={},near,panic,flash=0
+function show(m,html){mode=m;keys={};target=null;ui.innerHTML=html}
+function menu(){show('menu','<nav><button class="primary" onclick="start()">▶ PLAY SOLO</button><button onclick="help()">How to play</button><button onclick="role=(role+1)%3;menu()">‹ Role · '+roles[role]+' ›</button></nav>')}
+function card(m,title,body){show(m,'<article><h2>'+title+'</h2>'+body+'</article>')}
+function help(){card('help','Moonrise Lake','<p>Six ducks. One secret rogue. Every 16 seconds a duck vanishes and the flock votes.</p><p><b>Duck</b> • Light all six lanterns or vote out the rogue. Compare suspect pairs across rounds. The rogue is always in the pair.</p><p><b>Rogue</b> • Put out lights and frame other ducks. Survive until only two remain.</p><p>Swim with WASD, arrows or tap the lake. Press Space or tap a nearby lantern to interact.</p><small>Solo with five bots · Tap Role to switch</small><br><button onclick="menu()">Back</button>')}
+function start(){
+ bad=(role===2?R()<.5:role===1)?0:1+Math.floor(R()*5)
+ birds=names.map((name,i)=>({name,i,x:.5+Math.sin(i*1.047)*.15,y:.5+Math.cos(i*1.047)*.15,alive:true}))
+ lights=Array.from({length:6},(_,i)=>({x:[.16,.5,.84][i%3],y:i<3?.23:.78,on:false}))
+ historyLog=[];round=0;panic=0;flash=0
+ card('brief',bad?'You’re a duck':'You’re the rogue',bad?'<p>Light <b>six lanterns</b> or catch the rogue. Move close and tap a lantern or press Space to start its pattern.</p><p>Each vote gives you a clue. Get it right before only two are left.</p>':'<p>The flock lights lanterns. <b>Snuff them out</b> with Space or a tap. At dusk the nearest duck vanishes.</p><p>Frame a suspect at each vote. Be one of the last two afloat.</p>')
+ ui.firstChild.innerHTML+='<small>WASD · Arrows · Tap to swim</small><br><button class="primary" onclick="next()">Dive in</button>'
+}
+function next(){
+ round++;time=16;panic=0;birds.forEach(b=>b.goal=null);resume()
+}
+function resume(){show('swim','<div id="stats"></div><button id="pause" aria-label="Pause" onclick="pauseGame()">Ⅱ</button><div id="hint"></div>');hud()}
+function pauseGame(){if(mode==='swim'||mode==='pattern')card('paused','Paused','<button class="primary" onclick="resume()">Resume</button><button onclick="menu()">Main menu</button>')}
+const alive=()=>birds.filter(b=>b.alive),lit=()=>lights.filter(a=>a.on).length
+function end(duckWin,why){
+ let win=duckWin===!!bad
+ beep(win?880:120,.7)
+ card('end',win?'You win!':'You lost',why+'<p><b>'+names[bad]+(bad?' was':' were')+' the rogue.</b></p><button class="primary" onclick="start()">Play again</button><button onclick="menu()">Menu</button>')
+}
+function dusk(){
+ let options=alive().filter(b=>b.i&&b.i!==bad)
+ let victim=bad?pick(options):options.sort((a,b)=>dist(a,birds[0])-dist(b,birds[0]))[0]
+ victim.alive=false
+ if(alive().length<=2)return end(false,victim.name+' vanished. Only two remain.')
+ let pool=alive().filter(b=>b.i&&b.i!==bad)
+ let decoy=pick(pool.filter(b=>!historyLog.includes(b.i)))||pick(pool)
+ historyLog.push(decoy.i)
+ let clues=historyLog.map((id,i)=>'<p>Night '+(i+1)+' · <b>'+[names[id],names[bad]].sort().join(' / ')+'</b></p>').join('')
+ card('vote',victim.name+' vanished!',clues+(bad?'<p>The rogue appears in every pair. Who should leave the lake?</p>':'<p>Blame another duck. Each repeated sighting makes the flock more suspicious.</p>')+alive().filter(b=>b.i).map(b=>'<button style="color:'+colors[b.i][1]+'" onclick="vote('+b.i+')">'+b.name+'</button>').join('')+'<br><button onclick="vote(-1)">Skip vote</button>')
+ beep(160,.4)
+}
+function vote(id){
+ let counts={},votes=[]
+ for(let b of alive()){
+ let choice=id
+ if(b.i){
+ let suspects=alive().filter(a=>a!==b&&(a.i===bad||historyLog.includes(a.i)))
+ if(b.i===bad)choice=pick(alive().filter(a=>a!==b&&a.i)).i
+ else if(!bad)choice=R()<.23*historyLog.length?0:(id===b.i?-1:id)
+ else choice=R()<.6&&id!==b.i?id:(pick(suspects)?.i??-1)
+ }
+ counts[choice]=(counts[choice]||0)+1;votes.push(b.name+' → '+(names[choice]||'Skip'))
+ }
+ let rank=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])
+ let out=counts[rank[0]]===counts[rank[1]]?-1:+rank[0]
+ if(out>=0)birds[out].alive=false
+ let result=out<0?'No one left the lake.':out===0?'The flock voted you out.':names[out]+' was voted out.'
+ let detail='<p>'+result+'</p><small>'+votes.join('<br>')+'</small>'
+ if(out===bad||alive().length<=2)return end(out===bad,detail)
+ card('result','Flock vote',detail+'<p>'+(out<0?'The rogue is still here.':'That was an innocent duck.')+'</p><button onclick="next()">Next night</button>')
+}
+let puzzle,combo,step
+function act(){
+ if(mode!=='swim'||!near)return
+ if(!bad){near.on=false;beep(200);hud();return}
+ puzzle=near;step=0;combo=Array.from({length:4},()=>Math.floor(R()*4));pattern()
+}
+const icons=['▲','●','◆','■'],tones=['#ff8085','#6df1d1','#ffcc69','#c29aff']
+function pattern(){
+ card('pattern','Light the lantern','<p>Tap in order or use keys 1–4</p><h2>'+combo.map((v,i)=>'<span style="color:'+(i<step?'#645d7c':tones[v])+'">'+(i<step?'✓':icons[v])+'</span>').join(' ')+'</h2>'+icons.map((v,i)=>'<button onclick="note('+i+')" style="color:'+tones[i]+';font-size:23px">'+v+'</button>').join('')+'<p><small>'+time.toFixed(1)+'s until dusk</small></p><button onclick="resume()">Cancel</button>')
+}
+function note(i){
+ if(i!==combo[step]){beep(100);step=0;time=Math.max(.1,time-1);pattern();return}
+ beep(330+i*110)
+ if(++step===4){puzzle.on=true;flash=.4;if(lit()===6)return end(true,'All six lanterns are shining.');resume()}else pattern()
+}
+const X=a=>24+a.x*(W-48),Y=a=>40+a.y*(H-70),dist=(a,b)=>Math.hypot(X(a)-X(b),Y(a)-Y(b))
+function swim(b,x,y,dt,speed){
+ let h=Math.hypot(x,y)
+ if(h<1)return
+ if(Math.abs(x)>1)b.flip=x<0
+ let d=Math.min(h,dt*speed)
+ b.x=Math.max(0,Math.min(1,b.x+d*x/h/(W-48)))
+ b.y=Math.max(0,Math.min(1,b.y+d*y/h/(H-70)))
+}
+function hud(){
+ let p=birds[0]
+ near=lights.find(a=>a.on===!bad&&dist(a,p)<29)
+ document.getElementById('stats').innerHTML=(bad?'DUCK':'ROGUE')+' · '+lit()+'/6 lit · '+Math.ceil(time)+'s'
+ document.getElementById('hint').innerText=near?'Space / tap lantern to '+(bad?'light':'snuff'):bad?'Swim to a dark lantern':'Nearest duck vanishes at dusk'
+}
+function update(dt){
+ time-=dt
+ if(time<=0)return dusk()
+ if(mode==='pattern'){ui.querySelector('small').innerText=time.toFixed(1)+'s until dusk';return}
+ let p=birds[0],dx=(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),dy=(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0)
+ let speed=Math.max(W,H)*.26
+ if(dx||dy){target=null;swim(p,dx*50,dy*50,dt,speed)}
+ else if(target){swim(p,X(target)-X(p),Y(target)-Y(p),dt,speed);if(dist(p,target)<2){let a=target;target=null;hud();if(near===a)act()}}
+ if(mode!=='swim')return
+ panic+=dt
+ for(let b of alive().slice(1)){
+ if(!b.goal||dist(b,b.goal)<2)b.goal=!bad&&R()<.65?pick(lights.filter(l=>!l.on)):{x:R(),y:R()}
+ if(b.goal)swim(b,X(b.goal)-X(b),Y(b.goal)-Y(b),dt,speed*.4)
+ }
+ if(!bad&&panic>=2.3){
+ panic=0;let a=pick(lights.filter(l=>!l.on));if(a)a.on=true;beep(520)
+ if(lit()===6)return end(true,'The ducks lit every lantern.')
+ }
+ hud()
+}
+function pond(){
+ seed=987
+ rect(0,0,W,H,'#352d68')
+ for(let i=0;i<360;i++)rect(rnd()*W+Math.sin(T+i)*3,rnd()*H,2+rnd()*10,1,'#905ca244')
+ for(let x=0;x<W;x+=4)tree(x,26+rnd()*10,20+rnd()*26,'#171633')
+ for(let i=0;i<90;i++){let x=rnd()*W,y=H-rnd()*17;rect(x,y,2,20,'#171431');rect(x,y,1,4,'#779295')}
+ for(let a of lights){
+ let x=X(a),y=Y(a)
+ rect(x-10,y+8,21,3,'#1c1a40');rect(x-8,y+6,17,3,'#995053')
+ lantern(x,y,a.on)
+ if(a.on===!bad){let v=y-17+Math.sin(T*4)*2;for(let i=0;i<4;i++)rect(x-3+i,v+i,7-i*2,1,cream)}
+ }
+ for(let b of alive().sort((a,b)=>Y(a)-Y(b))){
+ let x=X(b),y=Y(b)+Math.sin(T*3+b.i)
+ rect(x-12,y+7,24,1,b.i?'#9989cb':'#ffdd52')
+ duck(x,y,1,b.i,b.flip,!b.i&&!bad)
+ c.textAlign='center';c.font='bold 8px monospace';c.lineWidth=2;c.strokeStyle=ink;c.strokeText(b.name,x,y-12);c.fillStyle=b.i?cream:gold;c.fillText(b.name,x,y-12)
+ }
+ if(flash>0)rect(0,0,W,H,'#fff69424')
+}
+lake.onpointerdown=e=>{
+ if(mode!=='swim')return
+ let x=e.clientX*W/innerWidth,y=e.clientY*H/innerHeight
+ let a=lights.find(a=>Math.hypot(X(a)-x,Y(a)-y)<17)
+ if(a&&a===near)return act()
+ target=a||{x:(x-24)/(W-48),y:(y-40)/(H-70)}
+}
+onkeydown=e=>{
+ let k=e.key.toLowerCase();keys[k]=1
+ if(e.repeat)return
+ if(k==='escape'){if(mode==='swim')pauseGame();else if(['pattern','paused'].includes(mode))resume();else if(mode==='help')menu()}
+ if(mode==='pattern'&&'1234'.includes(k))note(+k-1)
+ if(k===' '&&mode==='swim'){e.preventDefault();act()}
+}
+onkeyup=e=>keys[e.key.toLowerCase()]=0
+onblur=()=>{keys={};pauseGame()}
+document.addEventListener('click',()=>beep(390,.08))
+function resize(){
+ let scale=Math.max(1,Math.min(innerWidth/204,innerHeight/160,Math.max(innerWidth/510,innerHeight/295)))
+ W=lake.width=Math.round(innerWidth/scale);H=lake.height=Math.round(innerHeight/scale)
+}
+let last=0
+function frame(now){
+ let dt=Math.min(.05,(now-last)/1000);T+=dt;last=now;flash-=dt
+ if(['swim','pattern'].includes(mode))update(dt)
+ if(['menu','help','brief'].includes(mode))lobby();else pond()
+ requestAnimationFrame(frame)
+}
+onresize=resize;resize();menu();requestAnimationFrame(frame)
+</script></html>
