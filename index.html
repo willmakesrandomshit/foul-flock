@@ -129,7 +129,8 @@ function lantern(x,y,on){
 }
 let roles=['Duck','Rogue','Random'],names=['You','Pip','Dot','Mint','Rusty','Fig'],birds,lights,bad,time,historyLog,round,target,keys={},near,panic,flash=0
 function show(m,html){mode=m;keys={};target=null;ui.innerHTML=html}
-function menu(){show('menu','<nav><button class="primary" onclick="start()">▶ PLAY SOLO</button><button onclick="help()">How to play</button><button onclick="role=(role+1)%3;menu()">‹ Role · '+roles[role]+' ›</button></nav>')}
+function cycleRole(){role=(role+1)%3;menu()}
+function menu(){show('menu','<nav><button class="primary" onclick="start()">▶ PLAY SOLO</button><button onclick="help()">How to play</button><button onclick="cycleRole()">‹ Role · '+roles[role]+' ›</button></nav>')}
 function card(m,title,body){show(m,'<article><h2>'+title+'</h2>'+body+'</article>')}
 function help(){card('help','Moonrise Lake','<p>Six ducks. One secret rogue. Every 16 seconds a duck vanishes and the flock votes.</p><p><b>Duck</b> • Light all six lanterns or vote out the rogue. Compare suspect pairs across rounds. The rogue is always in the pair.</p><p><b>Rogue</b> • Put out lights and frame other ducks. Survive until only two remain.</p><p>Swim with WASD, arrows or tap the lake. Press Space or tap a nearby lantern to interact.</p><small>Solo with five bots · Tap Role to switch</small><br><button onclick="menu()">Back</button>')}
 function start(){
